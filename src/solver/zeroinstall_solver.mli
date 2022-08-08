@@ -76,6 +76,8 @@ module Diagnostics(Result : S.SOLVER_RESULT) : sig
     (** [pp ~verbose] formats a message showing the status of this component,
         including all of its notes and, if there was no selected impl, the rejects.
         @param verbose If [false], limit the list of rejected candidates (if any) to five entries. *)
+
+    val role : t -> Result.Role.t
   end
 
   type t = Component.t Result.RoleMap.t

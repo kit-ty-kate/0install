@@ -93,6 +93,7 @@ module Make (Results : S.SOLVER_RESULT) = struct
 
     let note t note = t.notes <- note :: t.notes
     let notes t = List.rev t.notes
+    let role t = t.role
 
     (* Did rejecting [impl] make any difference?
        If [t] selected a better version anyway then we don't need to report this rejection. *)
