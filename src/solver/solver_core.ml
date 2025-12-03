@@ -434,7 +434,7 @@ module Make (Model : S.SOLVER_INPUT) = struct
       (* Walk the current solution, depth-first, looking for the first undecided interface.
          Then try the most preferred implementation of it that hasn't been ruled out. *)
       let seen = Hashtbl.create 100 in
-      let rec find_undecided req =
+      let check cont req =
         if Hashtbl.mem seen req then None    (* Break cycles *)
         else (
           Hashtbl.add seen req true;
@@ -442,23 +442,36 @@ module Make (Model : S.SOLVER_INPUT) = struct
           match candidates#get_state with
           | Unselected -> None
           | Undecided lit -> Some lit
-          | Selected deps ->
-              (* We've already selected a candidate for this component. Now check its dependencies. *)
-              let check_dep dep =
-                let { Model.dep_role; dep_importance } = Model.dep_info dep in
-                if dep_importance = `Restricts then (
-                  (* Restrictions don't express that we do or don't want the
-                     dependency, so skip them here. If someone else needs this,
-                     we'll handle it when we get to them.
-                     If noone wants it, it will be set to unselected at the end. *)
-                  None
-                ) else (
-                  find_undecided {Model.role = dep_role}
-                )
-                in
-              List.find_map check_dep deps
-        ) in
-      find_undecided root_req in
+          | Selected deps -> cont deps
+        )
+      in
+      let check_dep cont dep =
+        let { Model.dep_role; dep_importance } = Model.dep_info dep in
+        if dep_importance = `Restricts then (
+          (* Restrictions don't express that we do or don't want the
+             dependency, so skip them here. If someone else needs this,
+             we'll handle it when we get to them.
+             If noone wants it, it will be set to unselected at the end. *)
+          None
+        ) else (
+          cont {Model.role = dep_role}
+        )
+      in
+      let rec find_undecided req =
+        check (fun deps ->
+          let breadth_check dep =
+            check_dep (check (fun _deps -> None)) dep
+          in
+          let depth_check dep =
+            check_dep find_undecided dep
+          in
+          match List.find_map breadth_check deps with
+          | Some _ as x -> x
+          | None -> List.find_map depth_check deps
+        ) req
+      in
+      find_undecided root_req
+    in
 
     match S.run_solver sat decider with
     | None -> None
