@@ -15,16 +15,12 @@ module StringData =
 module Sat = Zeroinstall_solver.Sat.Make(StringData)
 
 module Model = struct
-  type command = string
-  type command_name = string
-
   type restriction = [`Not_before of int]
 
   type role = string * impl list
   and dep_info = {
     dep_role : role;
     dep_importance : [ `Essential | `Recommended | `Restricts ];
-    dep_required_commands : command_name list;
   }
   and impl = {
     version : int;
@@ -41,16 +37,11 @@ module Model = struct
 
   type requirements = {
     role : Role.t;
-    command : command_name option;
   }
 
   let requires _role impl = impl.impl_deps, []
 
-  let dep_info (dep_role, _) = { dep_role; dep_importance = `Essential; dep_required_commands = [] }
-
-  let command_requires _role _command = [], []
-
-  let get_command _impl _ = None
+  let dep_info (dep_role, _) = { dep_role; dep_importance = `Essential }
 
   type role_information = {
     replacement : Role.t option;
@@ -60,7 +51,6 @@ module Model = struct
   type machine_group = string
 
   let pp_impl f impl = Format.pp_print_int f impl.version
-  let pp_command = Format.pp_print_string
 
   let implementations (_, impls) = { replacement = None; impls }
 
@@ -224,7 +214,7 @@ let suite = "solver">::: [
   );
 
   "conflict-classes">:: (fun _ ->
-      let reqs = { Model.role = Opam_test.app_role; command = None } in
+      let reqs = { Model.role = Opam_test.app_role } in
       assert_string_equal Opam_test.expected @@ get_diagnostics reqs
     )
 ]
